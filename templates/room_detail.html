@@ -119,6 +119,12 @@
             border-radius: 8px;
         }
 
+        .small, small {
+            font-size: .875em;
+            color: black;
+        }
+
+
         .stat-number {
             font-size: 1.8em;
             font-weight: bold;
@@ -435,7 +441,7 @@
             async initializeRoom() {
                 try {
                     // Load initial room data
-                    const room = {{ room | tojson }};
+                    const room = {{ room | tojson | safe }};
                     this.updateRoomDisplay(room);
 
                     // Set default camera mode

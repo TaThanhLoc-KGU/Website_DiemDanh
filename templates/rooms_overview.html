@@ -227,11 +227,12 @@
                                 <div class="text-end">
                                     <div class="badge bg-success">Đang học</div>
                                     <br><small>{{ room.current_schedule.gio_bat_dau }} - {{ room.current_schedule.gio_ket_thuc }}</small>
-                                    <br><small>{{ room.current_schedule.sinh_vien_count }} sinh viên</small>
+                                    <br><small>{{ room.current_schedule.sinh_vien_list | length }} sinh viên</small>
                                 </div>
                             </div>
                         </div>
                         {% endif %}
+
 
                         <!-- Next Schedule -->
                         {% if room.next_schedule %}

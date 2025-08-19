@@ -17,6 +17,7 @@ from datetime import datetime, date, time as time_obj, timedelta
 from typing import Optional, Dict, List, Set, Tuple
 import traceback
 from enum import Enum
+from datetime import timedelta, time as time_obj
 
 import cv2
 import numpy as np
@@ -147,41 +148,29 @@ class ScheduleService:
 
             # Query lấy lịch học hôm nay của phòng
             query = """
-            SELECT 
-                si.ma_instance,
-                si.ma_template,
-                lhp.ma_lhp,
-                lhp.ma_mh,
-                lhp.ma_gv,
-                si.ngay_cu_the,
-                COALESCE(si.tiet_bat_dau_override, ws.tiet_bat_dau) as tiet_bat_dau,
-                COALESCE(si.so_tiet_override, ws.so_tiet) as so_tiet,
-                COALESCE(si.ma_phong_override, ws.ma_phong_mac_dinh) as ma_phong,
-                COALESCE(si.ma_gv_override, lhp.ma_gv) as ma_gv_final,
-                
-                -- Tên các thành phần
-                mh.ten_mh,
-                gv.ho_ten as ten_giang_vien,
-                ph.ten_phong,
-                
-                -- Tính giờ bắt đầu và kết thúc
-                ADDTIME('06:45:00', INTERVAL (COALESCE(si.tiet_bat_dau_override, ws.tiet_bat_dau) - 1) * 50 MINUTE) as gio_bat_dau,
-                ADDTIME('06:45:00', INTERVAL (COALESCE(si.tiet_bat_dau_override, ws.tiet_bat_dau) + COALESCE(si.so_tiet_override, ws.so_tiet) - 1) * 50 MINUTE) as gio_ket_thuc
-                
-            FROM schedule_instance si
-            JOIN weekly_schedule ws ON si.ma_template = ws.ma_template
-            JOIN lophocphan lhp ON ws.ma_lhp = lhp.ma_lhp
-            JOIN monhoc mh ON lhp.ma_mh = mh.ma_mh
-            JOIN giangvien gv ON COALESCE(si.ma_gv_override, lhp.ma_gv) = gv.ma_gv
-            JOIN phonghoc ph ON COALESCE(si.ma_phong_override, ws.ma_phong_mac_dinh) = ph.ma_phong
-            
-            WHERE si.ngay_cu_the = %s
-                AND COALESCE(si.ma_phong_override, ws.ma_phong_mac_dinh) = %s
-                AND si.is_active = 1
-                AND si.trang_thai = 'SCHEDULED'
-            
-            ORDER BY tiet_bat_dau
-            """
+                    SELECT lh.ma_lich,
+                           lh.ma_lhp,
+                           lh.ma_phong,
+                           lhp.ma_gv,
+                           lh.tiet_bat_dau,
+                           lh.so_tiet,
+                           lh.thu,
+                           mh.ten_mh,
+                           gv.ho_ten AS ten_giang_vien,
+                           ph.ten_phong,
+                           SEC_TO_TIME(6 * 3600 + 45 * 60 + (lh.tiet_bat_dau - 1) * 45 * 60) AS gio_bat_dau,
+                           SEC_TO_TIME(6 * 3600 + 45 * 60 + (lh.tiet_bat_dau + lh.so_tiet - 1) * 45 * 60) AS gio_ket_thuc
+                    FROM lichhoc lh
+                    JOIN lophocphan lhp ON lh.ma_lhp = lhp.ma_lhp
+                    JOIN monhoc mh ON lhp.ma_mh = mh.ma_mh
+                    JOIN giangvien gv ON lhp.ma_gv = gv.ma_gv
+                    JOIN phonghoc ph ON lh.ma_phong = ph.ma_phong
+                    WHERE lh.ma_phong = %s
+                      AND lh.thu = %s
+                      AND lh.is_active = 1
+                      AND lhp.is_active = 1
+                    ORDER BY lh.tiet_bat_dau;
+                    """
 
             with self.db.cursor() as cursor:
                 cursor.execute(query, (today, ma_phong))
@@ -219,6 +208,15 @@ class ScheduleService:
         # Lấy danh sách sinh viên
         sinh_vien_list = self._get_students_in_class(ma_lhp)
 
+        def _to_time(val):
+            if isinstance(val, timedelta):
+                total_seconds = int(val.total_seconds())
+                hours = total_seconds // 3600
+                minutes = (total_seconds % 3600) // 60
+                seconds = total_seconds % 60
+                return time_obj(hour=hours, minute=minutes, second=seconds)
+            return val
+
         return ClassSchedule(
             ma_instance=ma_instance,
             ma_lhp=ma_lhp,
@@ -231,8 +229,8 @@ class ScheduleService:
             ngay_cu_the=ngay_cu_the,
             tiet_bat_dau=tiet_bat_dau,
             so_tiet=so_tiet,
-            gio_bat_dau=gio_bat_dau,
-            gio_ket_thuc=gio_ket_thuc,
+            gio_bat_dau=_to_time(gio_bat_dau),
+            gio_ket_thuc=_to_time(gio_ket_thuc),
             sinh_vien_list=sinh_vien_list
         )
 
