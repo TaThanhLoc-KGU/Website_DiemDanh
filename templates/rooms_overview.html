@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Automated Attendance System - Tổng quan phòng học</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .room-card {
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+
+        .room-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .room-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px 15px 0 0;
+            padding: 20px;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+
+        .status-active { background: #28a745; }
+        .status-standby { background: #ffc107; }
+        .status-inactive { background: #6c757d; }
+
+        .schedule-item {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-left: 4px solid #007bff;
+        }
+
+        .current-schedule {
+            border-left-color: #28a745;
+            background: #d4edda;
+        }
+
+        .next-schedule {
+            border-left-color: #ffc107;
+            background: #fff3cd;
+        }
+
+        .camera-status {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .camera-fixed {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .camera-webcam {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .attendance-summary {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 15px;
+        }
+
+        .attendance-item {
+            text-align: center;
+        }
+
+        .attendance-number {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .attendance-present { color: #28a745; }
+        .attendance-late { color: #ffc107; }
+        .attendance-absent { color: #dc3545; }
+
+        .no-schedule {
+            text-align: center;
+            color: #6c757d;
+            padding: 20px;
+        }
+
+        .live-indicator {
+            animation: pulse 2s infinite;
+            color: #dc3545;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .header-stats {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <div class="container-fluid mt-3">
+        <!-- Header -->
+        <div class="row">
+            <div class="col-12">
+                <div class="header-stats">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <h2 class="mb-0">
+                                <i class="fas fa-building me-2"></i>
+                                Hệ thống điểm danh tự động
+                            </h2>
+                            <p class="text-muted mb-0">Quản lý điểm danh theo lịch học</p>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <div class="d-flex justify-content-end align-items-center">
+                                <div class="me-4">
+                                    <i class="fas fa-clock me-2"></i>
+                                    <span id="current-time">{{ current_time }}</span>
+                                </div>
+                                <button class="btn btn-primary" onclick="refreshRooms()">
+                                    <i class="fas fa-sync-alt me-2"></i>Làm mới
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Summary stats -->
+                    <div class="row mt-3">
+                        <div class="col-md-3 text-center">
+                            <div class="h4 mb-1" id="total-rooms">{{ rooms|length }}</div>
+                            <small class="text-muted">Tổng phòng học</small>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            <div class="h4 mb-1" id="active-sessions">0</div>
+                            <small class="text-muted">Session đang hoạt động</small>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            <div class="h4 mb-1" id="current-classes">0</div>
+                            <small class="text-muted">Lớp đang học</small>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            <div class="h4 mb-1" id="total-students">0</div>
+                            <small class="text-muted">Tổng sinh viên</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rooms Grid -->
+        <div class="row" id="rooms-container">
+            {% for room in rooms %}
+            <div class="col-lg-4 col-md-6">
+                <div class="room-card" data-room="{{ room.ma_phong }}">
+                    <div class="room-header">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h5 class="mb-1">
+                                    <i class="fas fa-door-open me-2"></i>
+                                    {{ room.ten_phong }}
+                                </h5>
+                                <small>{{ room.ma_phong }}</small>
+                            </div>
+                            <div class="text-end">
+                                <div class="camera-status {{ 'camera-fixed' if room.camera_id else 'camera-webcam' }}">
+                                    <i class="fas fa-{{ 'video' if room.camera_id else 'laptop' }} me-1"></i>
+                                    {{ 'Camera cố định' if room.camera_id else 'Webcam' }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-body">
+                        <!-- Session Status -->
+                        <div class="mb-3">
+                            {% if room.attendance_session_active %}
+                                <div class="d-flex align-items-center">
+                                    <span class="status-indicator status-active"></span>
+                                    <strong class="text-success">
+                                        <i class="fas fa-circle live-indicator me-1"></i>
+                                        ĐANG ĐIỂM DANH
+                                    </strong>
+                                </div>
+                            {% elif room.current_schedule %}
+                                <div class="d-flex align-items-center">
+                                    <span class="status-indicator status-standby"></span>
+                                    <strong class="text-warning">Có lịch học - Sẵn sàng</strong>
+                                </div>
+                            {% else %}
+                                <div class="d-flex align-items-center">
+                                    <span class="status-indicator status-inactive"></span>
+                                    <span class="text-muted">Không có lịch học</span>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Current Schedule -->
+                        {% if room.current_schedule %}
+                        <div class="schedule-item current-schedule">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <strong>{{ room.current_schedule.ten_lhp }}</strong>
+                                    <br><small class="text-muted">{{ room.current_schedule.ten_mon_hoc }}</small>
+                                    <br><small>👨‍🏫 {{ room.current_schedule.ten_giang_vien }}</small>
+                                </div>
+                                <div class="text-end">
+                                    <div class="badge bg-success">Đang học</div>
+                                    <br><small>{{ room.current_schedule.gio_bat_dau }} - {{ room.current_schedule.gio_ket_thuc }}</small>
+                                    <br><small>{{ room.current_schedule.sinh_vien_count }} sinh viên</small>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Next Schedule -->
+                        {% if room.next_schedule %}
+                        <div class="schedule-item next-schedule">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>Tiếp theo:</strong> {{ room.next_schedule.ten_lhp }}
+                                </div>
+                                <div>
+                                    <small>{{ room.next_schedule.gio_bat_dau }} - {{ room.next_schedule.gio_ket_thuc }}</small>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- No Schedule -->
+                        {% if not room.current_schedule and not room.next_schedule %}
+                        <div class="no-schedule">
+                            <i class="fas fa-calendar-times fa-2x mb-2 text-muted"></i>
+                            <p class="mb-0">Không có lịch học hôm nay</p>
+                        </div>
+                        {% endif %}
+
+                        <!-- Action Buttons -->
+                        <div class="d-grid gap-2 mt-3">
+                            {% if room.current_schedule %}
+                                {% if room.attendance_session_active %}
+                                    <a href="/room/{{ room.ma_phong }}" class="btn btn-success">
+                                        <i class="fas fa-eye me-2"></i>Xem Session
+                                    </a>
+                                {% else %}
+                                    <a href="/room/{{ room.ma_phong }}" class="btn btn-primary">
+                                        <i class="fas fa-play me-2"></i>Bắt đầu điểm danh
+                                    </a>
+                                {% endif %}
+                            {% else %}
+                                <a href="/room/{{ room.ma_phong }}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-cog me-2"></i>Quản lý phòng
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="notification-toast" class="toast" role="alert">
+            <div class="toast-header">
+                <i id="toast-icon" class="fas fa-info-circle me-2"></i>
+                <strong id="toast-title" class="me-auto">Thông báo</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+            </div>
+            <div class="toast-body" id="toast-message"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        class RoomsOverview {
+            constructor() {
+                this.updateInterval = null;
+                this.startAutoUpdate();
+                this.updateCurrentTime();
+                this.updateSummaryStats();
+            }
+
+            startAutoUpdate() {
+                // Cập nhật mỗi 30 giây
+                this.updateInterval = setInterval(() => {
+                    this.refreshRooms();
+                }, 30000);
+
+                // Cập nhật thời gian mỗi giây
+                setInterval(() => {
+                    this.updateCurrentTime();
+                }, 1000);
+            }
+
+            updateCurrentTime() {
+                const now = new Date();
+                const timeString = now.toLocaleTimeString('vi-VN');
+                document.getElementById('current-time').textContent = timeString;
+            }
+
+            async refreshRooms() {
+                try {
+                    const response = await fetch('/api/rooms');
+                    const rooms = await response.json();
+
+                    this.updateRoomsDisplay(rooms);
+                    this.updateSummaryStats(rooms);
+
+                } catch (error) {
+                    console.error('Error refreshing rooms:', error);
+                    this.showNotification('Lỗi khi làm mới dữ liệu', 'error');
+                }
+            }
+
+            updateRoomsDisplay(rooms) {
+                // Cập nhật trạng thái các phòng mà không reload toàn bộ trang
+                rooms.forEach(room => {
+                    const roomCard = document.querySelector(`[data-room="${room.ma_phong}"]`);
+                    if (roomCard) {
+                        this.updateRoomCard(roomCard, room);
+                    }
+                });
+            }
+
+            updateRoomCard(roomCard, room) {
+                // Cập nhật status indicator
+                const statusIndicator = roomCard.querySelector('.status-indicator');
+                const statusText = statusIndicator.nextElementSibling;
+
+                if (room.attendance_session_active) {
+                    statusIndicator.className = 'status-indicator status-active';
+                    statusText.innerHTML = '<i class="fas fa-circle live-indicator me-1"></i>ĐANG ĐIỂM DANH';
+                    statusText.className = 'text-success';
+                } else if (room.current_schedule) {
+                    statusIndicator.className = 'status-indicator status-standby';
+                    statusText.textContent = 'Có lịch học - Sẵn sàng';
+                    statusText.className = 'text-warning';
+                } else {
+                    statusIndicator.className = 'status-indicator status-inactive';
+                    statusText.textContent = 'Không có lịch học';
+                    statusText.className = 'text-muted';
+                }
+
+                // Cập nhật button
+                const actionButton = roomCard.querySelector('.btn');
+                if (room.current_schedule) {
+                    if (room.attendance_session_active) {
+                        actionButton.className = 'btn btn-success';
+                        actionButton.innerHTML = '<i class="fas fa-eye me-2"></i>Xem Session';
+                    } else {
+                        actionButton.className = 'btn btn-primary';
+                        actionButton.innerHTML = '<i class="fas fa-play me-2"></i>Bắt đầu điểm danh';
+                    }
+                } else {
+                    actionButton.className = 'btn btn-outline-secondary';
+                    actionButton.innerHTML = '<i class="fas fa-cog me-2"></i>Quản lý phòng';
+                }
+            }
+
+            updateSummaryStats(rooms) {
+                if (!rooms) return;
+
+                let activeSessions = 0;
+                let currentClasses = 0;
+                let totalStudents = 0;
+
+                rooms.forEach(room => {
+                    if (room.attendance_session_active) {
+                        activeSessions++;
+                    }
+                    if (room.current_schedule) {
+                        currentClasses++;
+                        totalStudents += room.current_schedule.sinh_vien_count || 0;
+                    }
+                });
+
+                document.getElementById('total-rooms').textContent = rooms.length;
+                document.getElementById('active-sessions').textContent = activeSessions;
+                document.getElementById('current-classes').textContent = currentClasses;
+                document.getElementById('total-students').textContent = totalStudents;
+            }
+
+            showNotification(message, type = 'info') {
+                const toast = document.getElementById('notification-toast');
+                const toastIcon = document.getElementById('toast-icon');
+                const toastTitle = document.getElementById('toast-title');
+                const toastMessage = document.getElementById('toast-message');
+
+                const types = {
+                    'success': { icon: 'fa-check-circle', title: 'Thành công', class: 'text-success' },
+                    'error': { icon: 'fa-exclamation-circle', title: 'Lỗi', class: 'text-danger' },
+                    'warning': { icon: 'fa-exclamation-triangle', title: 'Cảnh báo', class: 'text-warning' },
+                    'info': { icon: 'fa-info-circle', title: 'Thông báo', class: 'text-info' }
+                };
+
+                const typeConfig = types[type] || types['info'];
+
+                toastIcon.className = `fas ${typeConfig.icon} me-2 ${typeConfig.class}`;
+                toastTitle.textContent = typeConfig.title;
+                toastTitle.className = `me-auto ${typeConfig.class}`;
+                toastMessage.textContent = message;
+
+                const bsToast = new bootstrap.Toast(toast);
+                bsToast.show();
+            }
+        }
+
+        // Global functions
+        function refreshRooms() {
+            window.roomsOverview.refreshRooms();
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            window.roomsOverview = new RoomsOverview();
+        });
+    </script>
+</body>
+</html>

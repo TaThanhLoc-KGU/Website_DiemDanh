@@ -1,0 +1,11 @@
+2025-08-19 08:21:02,015 - main - INFO - ✅ Connected to MySQL database: face_attendance
+2025-08-19 08:21:02,016 - main - INFO - 🎮 Using CUDA GPU
+2025-08-19 08:21:03,931 - main - INFO - ✅ Face analysis initialized
+2025-08-19 08:21:03,931 - main - INFO - 📂 Loading face database from MySQL...
+2025-08-19 08:21:03,952 - main - INFO - 📥 Loaded 53 embeddings from MySQL
+2025-08-19 08:21:03,967 - main - INFO - ✅ Loaded 53 valid face embeddings
+2025-08-19 09:25:09,973 - main - INFO - ✅ Active schedule for room A507: Nhập môn lập trình
+2025-08-19 09:25:39,977 - main - INFO - ✅ Active schedule for room A507: Nhập môn lập trình
+2025-08-19 09:26:09,979 - main - INFO - ✅ Active schedule for room A507: Nhập môn lập trình
+2025-08-19 09:26:39,982 - main - INFO - ✅ Active schedule for room A507: Nhập môn lập trình
+2025-08-19 09:27:09,983 - main - INFO - ✅ Active schedule for room A507: Nhập môn lập trình

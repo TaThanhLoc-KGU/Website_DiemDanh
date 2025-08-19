@@ -1,0 +1,48 @@
+# Automated Attendance System Requirements
+# Hệ thống điểm danh tự động hoàn chỉnh
+
+# FastAPI Framework
+fastapi
+uvicorn[standard]
+python-multipart
+jinja2
+websockets
+
+# MySQL Database
+PyMySQL
+cryptography
+sqlalchemy
+
+# Computer Vision & Face Recognition
+opencv-python
+insightface
+onnxruntime
+onnxruntime-gpu
+
+# Scientific Computing
+numpy
+scipy
+
+# Date/Time handling
+python-dateutil
+
+# Configuration
+python-decouple
+python-dotenv
+pydantic
+pydantic-settings
+
+# Utilities
+aiofiles
+python-jose  # For JWT if needed later
+
+# Development & Testing
+pytest
+pytest-asyncio
+black
+flake8
+
+# Optional: For advanced features
+# redis  # For caching
+# celery  # For background tasks
+# pillow  # For image processing
